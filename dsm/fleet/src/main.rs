@@ -18,6 +18,14 @@
 #[path = "../../../../dsm-main/dsm_client/deterministic_state_machine/dsm_sdk/src/test_support/nodes.rs"]
 pub mod nodes;
 
+/// The Google and Apple push endpoints the harness's nodes push through,
+/// included beside the harness as the SDK suites and `dsm-app-host`'s
+/// `real_connection` test include them.
+#[path = "../../../../dsm-main/dsm_storage_node/tests/common/apple_push.rs"]
+pub mod apple_push;
+#[path = "../../../../dsm-main/dsm_storage_node/tests/common/google_push.rs"]
+pub mod google_push;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 

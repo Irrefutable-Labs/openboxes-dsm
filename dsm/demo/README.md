@@ -18,18 +18,24 @@ NARRATION.md what is said over it.
 
 - DSM checked out beside this checkout as `../dsm-main` (or named by `DSM_CHECKOUT`), at the revision in
   `src/main/proto/DSM_REVISION`, with its host built: `cargo build --release --locked -p dsm-app-host` there (or
-  `DSM_BIN` naming where it is). The hosts and the wallets they connect to must be built from the same DSM code.
+  `DSM_BIN` naming where it is), with rustup's `cargo`, which reads DSM's `rust-toolchain.toml` (Homebrew's does not,
+  and its older compiler fails on the release's leanVM crates). The hosts and the wallets they connect to must be built
+  from the same DSM code.
 - JDK 8 (`JAVA_HOME`), Docker, and this application built: `./gradlew war bootRepackage`. `setup.py` rebuilds it on
   every run, without the front-end bundle, so build it in full once first.
-- `fleet/dsm_env_config.toml` is a copy of the DSM checkout's `dsm_client/frontend/public/dsm_env_config.toml`: the beta
-  fleet, each member with its own CA. The fleet was reprovisioned again on 2026-11-16 UTC (node schema 4, release
-  0.1.1-beta.5), so accounts and objects made on it before then are gone. This copy and `DSM_REVISION` (DSM main
-  `e3f9b3fcd`, 2026-11-11) predate that, and a host built at that revision pins the old storage set, so it cannot reach
-  the fleet as it is now. Refresh both from DSM's current release,
-  [v0.1.1-beta.5](https://github.com/deterministicstatemachine/dsm/releases/tag/v0.1.1-beta.5), before a run, and again
-  whenever DSM repins the fleet. The vendored `src/main/proto/dsm_app.proto` is still the one at `e3f9b3fcd`; this
-  application has not yet been checked against v0.1.1-beta.5's. `DSM_ENV_CONFIG` makes `network.sh` read another fleet
-  file instead of the copy.
+- `DSM_REVISION` is DSM's release
+  [v0.1.1-beta.5](https://github.com/deterministicstatemachine/dsm/releases/tag/v0.1.1-beta.5) (`38500b80a`,
+  2026-11-26). The vendored `src/main/proto/dsm_app.proto` is that release's, and `fleet/dsm_env_config.toml` is a copy
+  of its `dsm_client/frontend/public/dsm_env_config.toml`: the beta fleet, each member with its own CA, as reprovisioned
+  on 2026-11-16 UTC (node schema 4, release 0.1.1-beta.5). Accounts and objects made on the fleet before then are gone.
+  Refresh the copy whenever DSM repins the fleet. `DSM_ENV_CONFIG` makes `network.sh` read another fleet file instead
+  of the copy.
+- How far this application is checked against v0.1.1-beta.5 (2026-12-03, JDK 8): it and its tests compile on the
+  release's wire (what changed in the `.proto` since `e3f9b3fcd` is additive for every message this application
+  uses), and the unit specs pass: 15 specs, 264 tests, 0 failures (the DSM, User, Receipt and CycleCount specs).
+  `dsm/fleet` builds against the release, and it came up with a release `dsm-app-host` that created its account on
+  it. Not yet run against the release: the integration spec `DsmCustodyShipmentSpec` (it needs Docker, which was not
+  answering), the demo itself (`setup.py`, `walk.py`) on the beta fleet, and the phones.
 
 ## With phones
 
@@ -50,13 +56,13 @@ through DSM's own Python client (`terminal_wallet.py`). Each person's browser is
 (`browser.py`; `CHROME_BIN`, by default the macOS Google Chrome app). Marcus's wallet issues the run's objects itself.
 Nothing touches adb. The four wallets' hosts take ingress ports 8801 to 8804 and relays 8811 to 8814, all on 127.0.0.1.
 
-It needs Python 3.10 or later (DSM's Python client does) and `protoc`. The `protobuf` package must be no older than the
-`protoc` that generated the module. From DSM 0.1.1-beta.5 on, that module is committed in DSM, made for protobuf 5.29
-(its client asks for `protobuf>=5.29,<6`), and the `protoc` step is not needed.
+It needs Python 3.10 or later (DSM's Python client does) and the `protobuf` package. At v0.1.1-beta.5 the client's
+generated module is committed in DSM, made for protobuf 5.29, and the client asks for `protobuf>=5.29,<6`, so no
+`protoc` step is needed (at an older DSM revision, generate it with `protoc` first and install a `protobuf` no older
+than that `protoc`).
 
 ```bash
-(cd ../dsm-main && protoc -I proto --python_out=clients/python/dsm_app_client/generated proto/dsm_app.proto)
-python3 -m venv /tmp/dsm-demo && /tmp/dsm-demo/bin/pip install 'protobuf>=6.33,<7'
+python3 -m venv /tmp/dsm-demo && /tmp/dsm-demo/bin/pip install 'protobuf>=5.29,<6'
 DSM_DEMO_CONTAINERS=openboxes-demo-terminal /tmp/dsm-demo/bin/python dsm/demo/walk.py
 ```
 

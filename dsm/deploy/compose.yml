@@ -1,5 +1,5 @@
 # One organization's Open Boxes on the games host (dsm-games-1, OVH BHS5, 148.113.137.67): the application, its MySQL
-# and its own DSM account (dsm-app-host, built from DSM main) on the beta storage fleet. Each organization has its own
+# and its own DSM account (dsm-app-host, built from DSM v0.1.1-beta.5) on the beta storage fleet. Each organization has its own
 # directory on the host, /opt/openboxes (organization A) and /opt/openboxes-b (organization B), with this file and an
 # .env naming its ports and hostname (dsm/deploy/deploy_ovh.sh writes it). Browsers reach it through the host's shared
 # Caddy (/opt/https) at https://$SITE/openboxes/; wallets reach the account's relay at https://$PUBLIC_IP:$RELAY_PORT.
