@@ -9,8 +9,9 @@
 #
 # Without a war, the host's current one (/opt/openboxes/openboxes.war) is used; build one with
 # `JAVA_HOME=<JDK 8> ./gradlew war bootRepackage` (build/libs/openboxes.war). The DSM account image is dsm-app-host
-# built from DSM main (DSM_APP_HOST_TAG, default 512759a5d). The fleet config is DSM main's
-# dsm_client/frontend/public/dsm_env_config.toml: set DSM_ENV_CONFIG to send a new one.
+# built from DSM release v0.1.1-beta.5 (DSM_APP_HOST_TAG, default 38500b80a, the release's commit; the image must be on
+# the host under that tag). The fleet config is the release's dsm_client/frontend/public/dsm_env_config.toml (a copy
+# is dsm/demo/fleet/dsm_env_config.toml): set DSM_ENV_CONFIG to send a new one.
 #
 # Kept across redeploys: run/ (the account's keys and RECOVERY_MNEMONIC, the ingress secret, uploads), mysql/ and .env
 # (the database passwords). A new organization's first page asks for its one-time setup code (sudo cat <dir>/run/setup-code).
@@ -22,7 +23,7 @@ ORG="${1:?usage: deploy_ovh.sh a|b [openboxes.war]}"
 WAR="${2:-}"
 HOST="${OVH_HOST:-148.113.137.67}"
 KEY="${SSH_KEY:-$HOME/.ssh/dsm-deploy}"
-TAG="${DSM_APP_HOST_TAG:-512759a5d}"
+TAG="${DSM_APP_HOST_TAG:-38500b80a}"
 [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ && "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "OVH_HOST must be an IPv4 address and DSM_APP_HOST_TAG an image tag" >&2; exit 2; }
 case "$ORG" in
   a) DIR=/opt/openboxes;   PROJ=openboxes;   APP=8081; DB=33061; INGRESS=8781; RELAY=8444; SITE="openboxes.$HOST.sslip.io" ;;
