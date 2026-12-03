@@ -19,17 +19,24 @@ NARRATION.md what is said over it.
 - DSM checked out beside this checkout as `../dsm-main` (or named by `DSM_CHECKOUT`), at the revision in
   `src/main/proto/DSM_REVISION`, with its host built: `cargo build --release --locked -p dsm-app-host` there (or
   `DSM_BIN` naming where it is). The hosts and the wallets they connect to must be built from the same DSM code.
-- JDK 8 (`JAVA_HOME`), Docker, and this application built: `./gradlew war bootRepackage`.
+- JDK 8 (`JAVA_HOME`), Docker, and this application built: `./gradlew war bootRepackage`. `setup.py` rebuilds it on
+  every run, without the front-end bundle, so build it in full once first.
 - `fleet/dsm_env_config.toml` is a copy of the DSM checkout's `dsm_client/frontend/public/dsm_env_config.toml`: the beta
-  fleet, each member with its own CA. The fleet was reprovisioned again on 2026-11-16 UTC (node schema 4, release 0.1.1-beta.4), so
-  accounts and objects made on it before then are gone. This copy and `DSM_REVISION` predate that: refresh both from DSM
-  main before a run, and whenever DSM repins the fleet.
+  fleet, each member with its own CA. The fleet was reprovisioned again on 2026-11-16 UTC (node schema 4, release
+  0.1.1-beta.5), so accounts and objects made on it before then are gone. This copy and `DSM_REVISION` (DSM main
+  `e3f9b3fcd`, 2026-11-11) predate that, and a host built at that revision pins the old storage set, so it cannot reach
+  the fleet as it is now. Refresh both from DSM's current release,
+  [v0.1.1-beta.5](https://github.com/deterministicstatemachine/dsm/releases/tag/v0.1.1-beta.5), before a run, and again
+  whenever DSM repins the fleet. The vendored `src/main/proto/dsm_app.proto` is still the one at `e3f9b3fcd`; this
+  application has not yet been checked against v0.1.1-beta.5's. `DSM_ENV_CONFIG` makes `network.sh` read another fleet
+  file instead of the copy.
 
 ## With phones
 
 Four phones with the DSM wallet, connected over adb, as RECORDING.md says. The objects Marcus's wallet issued for the
 phone run (the `AMX`, `ORS`, `SEATS` and `CUSTODY` anchors in `setup.py`) were issued before the reprovisioning: issue
-them again in his wallet (`wallet_token.sh`) and put the new anchors there first.
+them again in his wallet (`wallet_token.sh`) and put the new anchors there first. The two relays listen on this
+machine's LAN address (`en0`'s, or `LAN_ADDRESS`) so the phones can reach them.
 
 ```bash
 python3 dsm/demo/setup.py
@@ -40,7 +47,12 @@ python3 dsm/demo/setup.py
 The four people's wallets are terminal wallets: each a `dsm-app-host` of its own on the same network, which is what
 DSM's `make dev-wallet` and `make dev-wallet2` run (two wallets; the story needs four, so `network.sh` runs four the same way), answered
 through DSM's own Python client (`terminal_wallet.py`). Each person's browser is a desktop Chrome of their own
-(`browser.py`). Marcus's wallet issues the run's objects itself. Nothing touches adb.
+(`browser.py`; `CHROME_BIN`, by default the macOS Google Chrome app). Marcus's wallet issues the run's objects itself.
+Nothing touches adb. The four wallets' hosts take ingress ports 8801 to 8804 and relays 8811 to 8814, all on 127.0.0.1.
+
+It needs Python 3.10 or later (DSM's Python client does) and `protoc`. The `protobuf` package must be no older than the
+`protoc` that generated the module. From DSM 0.1.1-beta.5 on, that module is committed in DSM, made for protobuf 5.29
+(its client asks for `protobuf>=5.29,<6`), and the `protoc` step is not needed.
 
 ```bash
 (cd ../dsm-main && protoc -I proto --python_out=clients/python/dsm_app_client/generated proto/dsm_app.proto)
