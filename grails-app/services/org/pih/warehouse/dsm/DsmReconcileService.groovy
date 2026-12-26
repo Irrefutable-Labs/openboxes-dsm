@@ -49,6 +49,7 @@ class DsmReconcileService {
 
     /** Every account and product, measured now. */
     List<Map> measure() {
+        dsmCustodyService.takeInInboxes()
         Map<String, Long> notTakenIn = [:]
         dsmCustodyService.inboundCustody().each { Map document ->
             document.lines.each { Map line ->

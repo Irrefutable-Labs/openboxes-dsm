@@ -245,7 +245,7 @@
         function refresh() {
             clearTimeout(timer);
             if (busy || (document.activeElement && document.activeElement.tagName === 'INPUT')) { timer = setTimeout(refresh, 3000); return; }
-            return call('state').then(render).catch(function (x) { toast(x.message, 'bad'); }).then(function () { timer = setTimeout(refresh, 6000); });
+            return call('state').then(render).catch(function (x) { toast(x.message, 'bad'); }).then(function () { timer = setTimeout(refresh, 2000); });
         }
         function act(promise, done, button) {
             busy = true;
