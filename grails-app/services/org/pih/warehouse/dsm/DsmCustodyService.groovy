@@ -154,8 +154,9 @@ class DsmCustodyService {
     // ------------------------------------------------------------------ custody coming in from a peer
 
     /**
-     * What peers have sent this organization's accounts that it has not yet made a shipment record of: each account's
-     * inbox taken in, then its own history read. A row counts only if it comes from a connected peer's warehouse and
+     * What peers have sent this organization's accounts that it has not yet made a shipment record of, as each account's own
+     * history holds it now. The host takes in what arrives by itself, so a screen that asks never waits for an inbox to be
+     * taken in: the host is told to look, and what it finds is in the next reading. A row counts only if it comes from a connected peer's warehouse and
      * is of an object this organization adopted. Where the peer's shipments are carried (DsmCustodyToken), each document
      * also says how it stands at the door: `carriage.required`, and the custody units `handedOver` so far, `by` whom.
      */
@@ -164,7 +165,7 @@ class DsmCustodyService {
         List<String> ownDevices = DsmWarehouseAccount.list()*.deviceId
         DsmWarehouseAccount.findAllByLocationIsNotNull().each { DsmWarehouseAccount account ->
             DsmHostClient client = dsmAccountService.clientFor(account)
-            syncInbox(client, account)
+            client.wakeInbox()
             Map<List, Map> byDocument = [:]
             Map<List, DsmConnection> peerOf = [:]
             List<TransactionInfo> rows = client.history(HISTORY_ROWS, 0)
@@ -203,6 +204,13 @@ class DsmCustodyService {
             inbound.addAll(byDocument.values())
         }
         return inbound
+    }
+
+    /** Take each warehouse account's inbox in, to the end: a count of what the accounts own starts from here. */
+    void takeInInboxes() {
+        DsmWarehouseAccount.findAllByLocationIsNotNull().each { DsmWarehouseAccount account ->
+            syncInbox(dsmAccountService.clientFor(account), account)
+        }
     }
 
     /**

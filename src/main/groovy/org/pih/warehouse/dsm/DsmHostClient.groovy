@@ -105,6 +105,29 @@ class DsmHostClient {
         }
     }
 
+    /** How long after one wake of an account's inbox another is not sent: screens left open ask every few seconds. */
+    private static final long WAKE_EVERY_NS = 5_000_000_000L
+
+    /** When each account's inbox was last woken, by its data directory. */
+    private static final Map<String, Long> WOKEN = new ConcurrentHashMap<String, Long>()
+
+    /**
+     * Have the host look at the account's inbox now. The host takes in what arrives by itself; this only hurries it, and
+     * waits neither for the look nor for a state-changing call under way.
+     */
+    void wakeInbox() {
+        String account = dataDir.canonicalPath
+        long now = System.nanoTime()
+        Long last = WOKEN.get(account)
+        if (last != null && now - last < WAKE_EVERY_NS) {
+            return
+        }
+        WOKEN.put(account, now)
+        // It answers with an empty arg pack, not an envelope.
+        answer("inbox.resume", ArgPack.newBuilder().setCodec(Codec.CODEC_PROTO).build().toByteString(), Route.INVOKE,
+                "/ingress/quiet")
+    }
+
     /**
      * A route whose arguments are not an arg pack but the bytes themselves (`tokens.addByAnchor` takes the
      * anchor's text as the user pasted it), run without being recorded.
@@ -183,28 +206,7 @@ class DsmHostClient {
                         .setBody(ByteString.copyFrom(body))
                         .build()
                         .toByteString()
-        IngressRequest.Builder request = IngressRequest.newBuilder()
-        if (route == Route.INVOKE) {
-            request.setRouterInvoke(RouterInvokeOp.newBuilder().setMethod(method).setArgs(args))
-        } else {
-            request.setRouterQuery(RouterQueryOp.newBuilder().setMethod(method).setArgs(args))
-        }
-        byte[] answer = send("POST", path, request.build().toByteArray(), method)
-        IngressResponse response
-        try {
-            response = IngressResponse.parseFrom(answer)
-        } catch (IOException e) {
-            throw new DsmHostException(method, "the answer is not an IngressResponse: ${e.message}", e)
-        }
-        switch (response.resultCase) {
-            case IngressResponse.ResultCase.ERROR:
-                throw new DsmHostException(method, response.error.message)
-            case IngressResponse.ResultCase.OK_BYTES:
-                break
-            default:
-                throw new DsmHostException(method, "the ingress answered nothing")
-        }
-        byte[] framed = response.okBytes.toByteArray()
+        byte[] framed = answer(method, args, route, path)
         if (framed.length == 0 || framed[0] != ENVELOPE_FRAME) {
             throw new DsmHostException(method, "the answer is not a framed envelope")
         }
@@ -218,6 +220,32 @@ class DsmHostClient {
             throw new DsmHostException(method, envelope.error.message)
         }
         return envelope
+    }
+
+    /** The bytes a route answered with, refused where the ingress refused the call. */
+    private byte[] answer(String method, ByteString args, Route route, String path) {
+        IngressRequest.Builder request = IngressRequest.newBuilder()
+        if (route == Route.INVOKE) {
+            request.setRouterInvoke(RouterInvokeOp.newBuilder().setMethod(method).setArgs(args))
+        } else {
+            request.setRouterQuery(RouterQueryOp.newBuilder().setMethod(method).setArgs(args))
+        }
+        byte[] answered = send("POST", path, request.build().toByteArray(), method)
+        IngressResponse response
+        try {
+            response = IngressResponse.parseFrom(answered)
+        } catch (IOException e) {
+            throw new DsmHostException(method, "the answer is not an IngressResponse: ${e.message}", e)
+        }
+        switch (response.resultCase) {
+            case IngressResponse.ResultCase.ERROR:
+                throw new DsmHostException(method, response.error.message)
+            case IngressResponse.ResultCase.OK_BYTES:
+                break
+            default:
+                throw new DsmHostException(method, "the ingress answered nothing")
+        }
+        return response.okBytes.toByteArray()
     }
 
     private String authorization() {
